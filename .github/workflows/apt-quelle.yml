@@ -1,0 +1,38 @@
+name: apt-Quelle veröffentlichen
+
+# Läuft bei neuer Version (VERSION in build_deb.py) oder per Knopf "Run workflow".
+on:
+  push:
+    branches: [main]
+    paths: [build_deb.py, .github/workflows/apt-quelle.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  veroeffentlichen:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: pages
+        uses: actions/configure-pages@v6
+      - name: Paket bauen und signieren
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
+        run: python3 make_repo.py "$PAGES_URL" ausgabe
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ausgabe
+      - id: deployment
+        uses: actions/deploy-pages@v5
